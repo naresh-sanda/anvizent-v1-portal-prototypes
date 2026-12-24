@@ -99,6 +99,28 @@
     letter-spacing: 0.05em; text-transform: uppercase;
     background: rgba(245,158,11,0.14); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3);
   }
+  .client-group {
+    margin-top: 24px; padding: 26px; border-radius: 22px;
+    border: 1px dashed rgba(52, 211, 153, 0.32);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(9, 13, 28, 0.86) 100%);
+  }
+  .client-group-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 18px;
+  }
+  .client-group-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .client-group-title h2 { margin: 0; font-size: 20px; font-weight: 700; color: #f8fafc; letter-spacing: -0.02em; }
+  .client-group-sub { margin: 4px 0 0; font-size: 13.5px; color: #94a3b8; }
+  .sub-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .sub-card {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 20px; border-radius: 16px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.65);
+    opacity: 0.72; cursor: default;
+  }
+  .sub-card h3 { margin: 0; font-size: 17px; font-weight: 700; color: #f8fafc; }
+  .sub-card p { margin: 0; font-size: 13px; line-height: 1.5; color: #94a3b8; flex: 1; }
   .card h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
   .card p { margin: 0; font-size: 13.8px; line-height: 1.55; color: #94a3b8; flex: 1; }
   .meta { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -159,46 +181,49 @@
         <span class="tag">Custom / Developer</span>
       </div>
     </a>
+  </section>
 
-    <div class="card coming-soon" aria-disabled="true">
-      <div class="card-top">
-        <span class="scope scope-tenant">TENANT Scope</span>
-        <span class="coming-badge">Coming Soon</span>
+  <section class="client-group" aria-disabled="true">
+    <div class="client-group-head">
+      <div>
+        <div class="client-group-title">
+          <span class="scope scope-tenant">Client Console · TENANT Scope</span>
+          <h2>Client Portal Workspaces</h2>
+        </div>
+        <p class="client-group-sub">All 6 Tenant Sign-in Roles (Client Admin, Engineer, Analyst, Business User, Agentic Admin, Viewer) + Named Responsibilities + Shared Inbox &amp; Profile grouped under one unified Client Console.</p>
       </div>
-      <h2>Client Admin Console</h2>
-      <p>Tabbed tenant administration: Users/Roles/Option Owners/Data Grants, Support Access, Platform Budget &amp; Spend, Partner Links, Alert Settings, Options &amp; Packs, Privacy, Retention, Languages, Environments, Licence, plus Shared Inbox &amp; Delegations.</p>
-      <div class="meta">
-        <span class="tag">6 Tenant Roles</span>
-        <span class="tag">Named Responsibilities</span>
-        <span class="tag">Coming Soon</span>
-      </div>
+      <span class="coming-badge">Coming Soon</span>
     </div>
 
-    <div class="card coming-soon" aria-disabled="true">
-      <div class="card-top">
-        <span class="scope scope-tenant">TENANT Scope</span>
-        <span class="coming-badge">Coming Soon</span>
+    <div class="sub-cards">
+      <div class="sub-card">
+        <h3>Client Admin Console</h3>
+        <p>Users/Roles/Responsibilities/Data Grants, Support Access, Platform Budget &amp; Spend, Partner Links, Alert Settings, Config Propagations &amp; Options, Infra Assignments (Inherited + BYOI), Privacy, Retention, Languages, Environments, and Licence.</p>
+        <div class="meta">
+          <span class="tag">Client Admin</span>
+          <span class="tag">Named Responsibilities</span>
+          <span class="tag">Shared Inbox</span>
+        </div>
       </div>
-      <h2>Data Studio Console</h2>
-      <p>Engineering &amp; operations workbench: Status Board (Run/Retry), Run History Charts, Interactive SVG Dependency Graph, Column Lineage, Alerts, Source Connections (Test before Save), Business Context, Library, Sizing, Plan Versions, Data Quality, Data Contracts, and Aggregates &amp; Mart Studio.</p>
-      <div class="meta">
-        <span class="tag">13 Workspaces</span>
-        <span class="tag">Interactive DAG</span>
-        <span class="tag">Coming Soon</span>
-      </div>
-    </div>
 
-    <div class="card coming-soon" aria-disabled="true">
-      <div class="card-top">
-        <span class="scope scope-tenant">TENANT Scope</span>
-        <span class="coming-badge">Coming Soon</span>
+      <div class="sub-card">
+        <h3>Data Studio Console</h3>
+        <p>Status Board (Run/Retry), Run History Charts, Interactive SVG Dependency Graph, Column Lineage, Alerts, Source Connections, Releases &amp; Promotions, Sizing, Plan Versions, Data Quality, Data Contracts, Business Context, Library, and Aggregates &amp; Mart Studio.</p>
+        <div class="meta">
+          <span class="tag">Engineer &amp; Analyst</span>
+          <span class="tag">Interactive DAG</span>
+          <span class="tag">Full Ops CRUD</span>
+        </div>
       </div>
-      <h2>Insights Console</h2>
-      <p>Clean business-first analytics: Certified Metrics Catalog (with interactive query, Power BI/CSV export, role-gated SQL &amp; Metric Authoring), Data Discovery (NL search, formatted Question Runner, Saved Findings, 1-click Flag Answer), and Answer Corrections.</p>
-      <div class="meta">
-        <span class="tag">3 Workspaces</span>
-        <span class="tag">Grant-Filtered</span>
-        <span class="tag">Coming Soon</span>
+
+      <div class="sub-card">
+        <h3>Insights Console</h3>
+        <p>Certified Metrics Catalog (interactive query, Power BI/CSV export, role-gated SQL), Data Discovery (NL search, formatted Question Runner, Saved Findings), Answer Corrections, and Tenant Marketplace.</p>
+        <div class="meta">
+          <span class="tag">Business User &amp; Viewer</span>
+          <span class="tag">Grant-Filtered</span>
+          <span class="tag">Marketplace</span>
+        </div>
       </div>
     </div>
   </section>
