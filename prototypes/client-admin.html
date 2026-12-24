@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Client Admin Console — Anvizent V1 Interactive Prototype</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --surface: #ffffff; --subtle: #f8fafc; --text: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --line-strong: #cbd5e1; --accent: #059669; --accent-hover: #047857;
+    --accent-soft: #ecfdf5; --danger: #dc2626; --ok: #059669; --warn: #d97706;
+    --shadow: 0 1px 3px rgba(15,23,42,0.05), 0 10px 28px -8px rgba(15,23,42,0.08);
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120; --surface: #111827; --subtle: #162033; --text: #f8fafc; --muted: #94a3b8;
+    --line: #1f2937; --line-strong: #334155; --accent: #34d399; --accent-hover: #10b981;
+    --accent-soft: rgba(16,185,129,0.16); --danger: #f87171; --ok: #34d399; --warn: #fbbf24;
+    --shadow: 0 4px 16px rgba(0,0,0,0.45);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; background: var(--bg); color: var(--text); }
+  .shell { display: grid; grid-template-rows: 64px 1fr; height: 100vh; overflow: hidden; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 0 22px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 700; font-size: 15.5px; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg,#10b981,#059669); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .brand small { font-weight: 600; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .pill-btn { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .pill-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .badge-ct { background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; }
+  .role-switch select { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; }
+  .btn-icon { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; display: grid; place-items: center; text-decoration: none; }
+  .body { display: grid; grid-template-columns: 260px 1fr; min-height: 0; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--line); padding: 14px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .nav-group { margin: 14px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .nav-group:first-child { margin-top: 2px; }
+  .nav-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: transparent; color: var(--text); padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; text-align: left; }
+  .nav-btn:hover { background: var(--accent-soft); }
+  .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; box-shadow: inset 3px 0 0 var(--accent); }
+  .main { padding: 24px 34px 56px; overflow-y: auto; }
+  .head-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+  .head-row h1 { margin: 0 0 4px; font-size: 25px; font-weight: 700; letter-spacing: -0.025em; }
+  .head-row p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .scope-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip { padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+  .chip strong { color: var(--accent); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  .tab { border: 0; background: transparent; padding: 10px 14px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .search { flex: 1; min-width: 220px; max-width: 360px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; }
+  .btn { padding: 9px 15px; border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-hover)); color: #fff; }
+  .btn-ghost { background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+  .btn-ghost:hover { background: var(--accent-soft); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-danger { background: var(--surface); border-color: rgba(220,38,38,0.4); color: var(--danger); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .card-pad { padding: 20px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--subtle); }
+  tbody tr:hover { background: var(--accent-soft); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .status { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 650; }
+  .s-ok { background: rgba(5,150,105,0.12); color: var(--ok); }
+  .s-warn { background: rgba(217,119,6,0.14); color: var(--warn); }
+  .s-danger { background: rgba(220,38,38,0.12); color: var(--danger); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .readonly-banner { padding: 10px 14px; border-radius: 12px; background: rgba(217,119,6,0.12); border: 1px solid rgba(217,119,6,0.3); color: var(--warn); font-size: 13px; margin-bottom: 14px; }
+  .backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.52); backdrop-filter: blur(4px); display: none; justify-content: flex-end; z-index: 60; }
+  .backdrop.open { display: flex; }
+  .drawer { width: min(500px, 100%); height: 100%; background: var(--surface); border-left: 1px solid var(--line); padding: 26px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .drawer h2 { margin: 0; font-size: 20px; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .field input, .field select { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; }
+  .toast { position: fixed; bottom: 22px; right: 24px; padding: 12px 18px; border-radius: 12px; background: #0f172a; color: #f8fafc; font-size: 13.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 80; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <span>North Corp · Client Admin</span>
+      <small>TenantId: northc</small>
+    </div>
+    <button class="pill-btn" onclick="openInbox()">Inbox <span class="badge-ct">3</span></button>
+    <button class="pill-btn" onclick="openProfile()">My Profile &amp; Delegations</button>
+    <div class="role-switch">
+      <select onchange="changeRole(this.value)">
+        <option value="client_admin">Client Admin (All Tenant Admin · No Column Privacy)</option>
+        <option value="engineer">Engineer (Environments, Retention Restores, Languages)</option>
+        <option value="analyst">Analyst (Column Privacy, Languages, Options)</option>
+        <option value="business_user">Business User (Column Privacy, Languages Read)</option>
+        <option value="agentic_admin">Agentic Admin — AI Agent (NEVER Approves)</option>
+        <option value="viewer">Viewer (Read-Only Languages &amp; Named Options)</option>
+      </select>
+    </div>
+    <button class="btn-icon" onclick="toggleTheme()" title="Toggle Theme">◐</button>
+    <a class="btn-icon" href="../index.html" title="Back to Prototype Hub">⌂</a>
+  </header>
+  <div class="body">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<div class="backdrop" id="backdrop" onclick="if(event.target===this)closeDrawer()"><div class="drawer" id="drawer"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ROLES = {
+  client_admin: { label: "Client Admin", perms: ["tenant_user:manage","tenant_support:manage","tenant_partner:manage","privacy:settings","retention:manage","language:admin","tenant_budget:write","tenant_alerts:configure","tenant_options:propose","env:admin","tenant_licence:manage"], menus: ["users","support","partners","privacy","retention","languages","budget","alerts","options","environments","licence"] },
+  engineer: { label: "Engineer", perms: ["retention:manage","language:admin","env:admin"], menus: ["retention","languages","environments","options"] },
+  analyst: { label: "Analyst", perms: ["column_privacy:act","language:admin"], menus: ["colPrivacy","languages","options"] },
+  business_user: { label: "Business User", perms: ["column_privacy:act"], menus: ["colPrivacy","languages","options"] },
+  agentic_admin: { label: "Agentic Admin (AI — Never Approves)", perms: [], menus: ["languages","options"] },
+  viewer: { label: "Viewer", perms: [], menus: ["languages","options"] },
+};
+let currentRole = "client_admin", activeScreen = "users", activeTab = 0, searchTerm = "";
+const can = p => ROLES[currentRole].perms.includes("*") || ROLES[currentRole].perms.includes(p);
+
+const SCREENS = [
+  { group: "Identity & Access", id: "users", label: "Users, Roles & Responsibilities", desc: "Manage all Tenant users (Client Admin, Engineer, Analyst, Business User, Agentic Admin, Viewer), Custom Roles, Named Responsibilities (Option Owners & Company Owners), and Data Grants.", perm: "tenant_user:manage", tabs: ["Tenant Users", "Roles (Built-in & Custom)", "Named Responsibilities", "Data Object Grants"] },
+  { group: "Identity & Access", id: "support", label: "Support Access", desc: "Unified live support-user table with inline Enable/Disable toggles, mandatory audit note, and optional auto-expiry.", perm: "tenant_support:manage", tabs: ["Support Users & Status", "Access History"] },
+  { group: "Identity & Access", id: "partners", label: "Partner Relationships", desc: "Active and pending partners linked to TenantId northc with inline Agree/Decline and Unlink.", perm: "tenant_partner:manage", tabs: ["Active & Pending Partners"] },
+  { group: "Governance & Privacy", id: "privacy", label: "Privacy Settings", desc: "Tenant-wide privacy rules, restricted grants, purposes, and history (Client Admin only; Column Privacy belongs to Analyst & Business User per AIP-Roles_Initial).", perm: "privacy:settings", tabs: ["Restricted Grants", "Purposes", "Privacy Settings", "History"] },
+  { group: "Governance & Privacy", id: "colPrivacy", label: "Column Privacy", desc: "Classify columns across data products (Analyst & Business User only; 2nd person of same role approves; Client Admin cannot open).", perm: "column_privacy:act", tabs: ["Product Columns", "Pending Classifications"] },
+  { group: "Governance & Privacy", id: "retention", label: "Retention", desc: "6-tab compliance workspace (replaces 25 stacked cards) with Policies, Data Classes CRUD, Legal Holds, Purge & Archive.", perm: "retention:manage", tabs: ["Policies & Templates", "Data Classes", "Legal Holds", "Purge & Thinning", "Archive & Restore", "History"] },
+  { group: "Governance & Privacy", id: "languages", label: "Languages", desc: "5-tab localization workbench (personal language moved to My Profile header).", perm: "language:admin", tabs: ["Languages & Locales", "Translations", "Glossary", "Upload / Export", "Engineering Views"] },
+  { group: "Platform & Billing", id: "budget", label: "Platform Budget & Spend", desc: "Current period spend progress, pre-filled budget/alert/pause thresholds, and plan ceiling.", perm: "tenant_budget:write", tabs: ["Budget & Spend"] },
+  { group: "Platform & Billing", id: "alerts", label: "Alert Settings", desc: "Watch-list checks, channels, searchable timezone & product recipient pickers, plus Send Test Alert.", perm: "tenant_alerts:configure", tabs: ["Rules & Channels", "Recipients"] },
+  { group: "Platform & Billing", id: "options", label: "Options & Packs", desc: "Categorized options with typed controls (toggles/selects) and Defaults Packs (approvals routed to Shared Inbox).", perm: "tenant_options:propose", tabs: ["Tenant Options", "Option Packs", "History"] },
+  { group: "Platform & Billing", id: "environments", label: "Environments & Cost", desc: "Environment inventory, cost tracking, data-masking/export policies, and retired-environment governance (Releases & Promotions live in Data Studio).", perm: "env:admin", tabs: ["Environments & Cost", "Masking & Export Policies", "Retired Env Approvals"] },
+  { group: "Platform & Billing", id: "licence", label: "Licence", desc: "Active tenant licence facts, licensed data products, file upload, and monthly usage export (offline only).", perm: "tenant_licence:manage", tabs: ["Licence Overview"] },
+];
+
+const ROWS = {
+  users: [
+    { email: "ada@north.example", name: "Ada Chen", role: "Client Admin", state: "Activated", status: "Active" },
+    { email: "dev@north.example", name: "Liam Brooks", role: "Engineer", state: "Activated", status: "Active" },
+    { email: "ana@north.example", name: "Sofia Patel", role: "Analyst", state: "Activated", status: "Active" },
+    { email: "cfo@north.example", name: "Priya Nair", role: "Business User", state: "Activated", status: "Active" },
+    { email: "agent-fin@north.example", name: "Finance Copilot", role: "Agentic Admin (AI)", state: "API Key", status: "Active" },
+    { email: "exec@north.example", name: "Mark Vance", role: "Viewer", state: "Pending Activation", status: "Active" },
+  ],
+  responsibilities: [
+    { kind: "Tenant-Wide", name: "Client Sponsor", assignee: "Priya Nair (cfo@north.example)", approval: "Direct", status: "Active" },
+    { kind: "Tenant-Wide", name: "Data Owner (dp-sales)", assignee: "Sofia Patel (ana@north.example)", approval: "Direct", status: "Active" },
+    { kind: "Tenant-Wide", name: "Privacy / Security Officer", assignee: "Ada Chen (ada@north.example)", approval: "2nd Admin Approved", status: "Active" },
+    { kind: "Per-Company (US-01)", name: "Finance Controller", assignee: "Priya Nair (cfo@north.example)", approval: "2nd Admin Required", status: "Pending 2nd Admin" },
+    { kind: "Per-Company (US-01)", name: "May Adjust", assignee: "Finance Copilot (AI · Accountable: Priya)", approval: "2nd Admin Required", status: "Active" },
+  ],
+  roles: [
+    { name: "Client Admin", actsLike: "Admin", scopes: "All Client Admin, Data Studio & Insights", kind: "Built-in" },
+    { name: "Data Steward", actsLike: "Analyst", scopes: "Data Quality, Data Contracts, Privacy (Column), Context", kind: "Custom" },
+  ],
+  grants: [
+    { grantee: "cfo@north.example (User)", objectKind: "Data Product", object: "dp-cash", access: "Read (Masked PII)", status: "Active" },
+    { grantee: "Data Steward (Role)", objectKind: "Data Warehouse", object: "dw-finance", access: "Read & Govern", status: "Active" },
+  ],
+  support: [
+    { email: "support@north.example", partner: "North Analytics Partners", access: "Enabled", expires: "2026-12-29", note: "Q4 close support #T-209" },
+  ],
+  partners: [
+    { partner: "North Analytics Partners", relation: "Primary Partner", status: "Active", since: "2026-04-12" },
+    { partner: "Apex Cloud Resellers", relation: "Added Partner", status: "Pending Your Answer", since: "2026-12-20" },
+  ],
+  privacy: [
+    { product: "dp-sales", column: "customer_email", cls: "Direct Identifier (PII)", masking: "Hash / Mask", status: "Active" },
+    { product: "dp-cash", column: "bank_account_no", cls: "Restricted Financial", masking: "Tokenized", status: "Pending Approval" },
+  ],
+  retention: [
+    { policy: "Finance 7-Year Policy", dataClass: "Financial Ledger", keep: "7 Years", action: "Archive → Cold Tier", status: "Active" },
+    { policy: "GDPR Marketing Purge", dataClass: "Contact PII", keep: "2 Years", action: "Certified Purge", status: "Active" },
+  ],
+  languages: [
+    { lang: "English (US)", code: "en-US", reviewer: "ada@north.example", coverage: "100%", status: "Base" },
+    { lang: "Spanish (MX)", code: "es-MX", reviewer: "maria@north.example", coverage: "94%", status: "Active" },
+  ],
+  environments: [
+    { env: "prod", status: "Active", release: "v2026.12.2", realValues: "Enabled", monthlyCost: "$2,840" },
+    { env: "stage", status: "Active", release: "v2026.12.3-rc1", realValues: "Masked", monthlyCost: "$680" },
+    { env: "dev", status: "Active", release: "v2026.12.4-dev", realValues: "Synthetic", monthlyCost: "$320" },
+  ],
+};
+
+function statusPill(v) {
+  const s = String(v).toLowerCase();
+  const c = (s.includes("active")||s.includes("enabled")||s.includes("base")||s.includes("100%")) ? "s-ok"
+    : (s.includes("pending")||s.includes("masked")) ? "s-warn" : "s-danger";
+  return `<span class="status ${c}">${v}</span>`;
+}
+function visibleScreens() { return SCREENS.filter(s => ROLES[currentRole].menus.includes(s.id)); }
+function renderSidebar() {
+  const vis = visibleScreens();
+  if (!vis.some(s => s.id === activeScreen)) { activeScreen = vis[0].id; activeTab = 0; }
+  const groups = [...new Set(vis.map(s => s.group))];
+  document.getElementById("sidebar").innerHTML = groups.map(g => `<div class="nav-group">${g}</div>${vis.filter(s => s.group===g).map(s => `<button class="nav-btn ${s.id===activeScreen?'active':''}" onclick="activeScreen='${s.id}';activeTab=0;searchTerm='';renderSidebar();renderMain()">${s.label}</button>`).join("")}`).join("");
+}
+function renderTable(cols, rows, act) {
+  const q = searchTerm.trim().toLowerCase();
+  const list = q ? rows.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(q))) : rows;
+  return `<div class="card"><table><thead><tr>${cols.map(c=>`<th>${c.label}</th>`).join("")}<th>Actions</th></tr></thead><tbody>${list.map(r=>`<tr>${cols.map(c=>`<td>${c.pill?statusPill(r[c.key]):r[c.key]}</td>`).join("")}<td><div class="actions">${act(r)}</div></td></tr>`).join("")}</tbody></table></div>`;
+}
+function renderMain() {
+  const scr = SCREENS.find(s => s.id === activeScreen);
+  const editable = can(scr.perm);
+  let body = "";
+  if (scr.id === "users") {
+    if (activeTab === 0) body = renderTable([{key:"name",label:"Name"},{key:"email",label:"Email"},{key:"role",label:"Sign-In Role"},{key:"state",label:"Activation"},{key:"status",label:"Status",pill:true}], ROWS.users, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Tenant User','Name|${r.name},Sign-In Role|${r.role}')">Edit Role</button><button class="btn btn-ghost btn-sm" onclick="toast('Resent activation / temp password to ${r.email}')">Activate / Reset</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Suspend User','Suspend ${r.email}?')">Suspend</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+    else if (activeTab === 1) body = renderTable([{key:"name",label:"Role Name"},{key:"actsLike",label:"Acts Like"},{key:"scopes",label:"Workspace Privileges"},{key:"kind",label:"Kind"}], ROWS.roles, r => editable && r.kind !== "Built-in" ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Custom Role','Role Name|${r.name},Privileges|${r.scopes}')">Edit</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Delete Role','Delete ${r.name}?')">Delete</button>` : `<span style="color:var(--muted);font-size:12px;">Built-in</span>`);
+    else if (activeTab === 2) body = renderTable([{key:"kind",label:"Scope"},{key:"name",label:"Named Responsibility"},{key:"assignee",label:"Assigned Person / Agent"},{key:"approval",label:"2nd Admin Rule"},{key:"status",label:"Status",pill:true}], ROWS.responsibilities, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Reassign Responsibility','Responsibility|${r.name},Assignee Email|${r.assignee}')">Reassign</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Remove Responsibility','Remove ${r.assignee} from ${r.name}?')">Remove</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+    else body = renderTable([{key:"grantee",label:"User / Role"},{key:"objectKind",label:"Object Type"},{key:"object",label:"Data Object"},{key:"access",label:"Access"},{key:"status",label:"Status",pill:true}], ROWS.grants, r => editable ? `<button class="btn btn-danger btn-sm" onclick="confirmAction('Revoke Grant','Revoke ${r.grantee} access to ${r.object}?')">Revoke</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "support") {
+    body = renderTable([{key:"email",label:"Support Account"},{key:"partner",label:"Partner"},{key:"access",label:"Access",pill:true},{key:"expires",label:"Auto-Expires"},{key:"note",label:"Reason / Ticket"}], ROWS.support, r => editable ? `<button class="btn btn-danger btn-sm" onclick="confirmAction('Disable Support Access','Immediately disable ${r.email}?')">Disable</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "partners") {
+    body = renderTable([{key:"partner",label:"Partner"},{key:"relation",label:"Relationship"},{key:"status",label:"Status",pill:true},{key:"since",label:"Date"}], ROWS.partners, r => editable ? (r.status.includes("Pending") ? `<button class="btn btn-primary btn-sm" onclick="toast('Approved ${r.partner}')">Agree</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Decline Partner','Decline ${r.partner}?')">Decline</button>` : `<button class="btn btn-danger btn-sm" onclick="confirmAction('Unlink Partner','Remove ${r.partner}?')">Unlink</button>`) : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "privacy" || scr.id === "colPrivacy") {
+    body = renderTable([{key:"product",label:"Data Product"},{key:"column",label:"Column"},{key:"cls",label:"Privacy Class"},{key:"masking",label:"Masking Rule"},{key:"status",label:"Status",pill:true}], ROWS.privacy, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Change Column Privacy Class','Column|${r.product}.${r.column},Privacy Class|${r.cls},Reason|')">Change Class</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "retention") {
+    body = renderTable([{key:"policy",label:"Policy Name"},{key:"dataClass",label:"Data Class"},{key:"keep",label:"Retention Period"},{key:"action",label:"Expiry Action"},{key:"status",label:"Status",pill:true}], ROWS.retention, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Retention Policy','Policy|${r.policy},Retention Period|${r.keep}')">Edit</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Run Certified Purge','Execute irreversible purge for ${r.policy}?')">Run Purge</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "languages") {
+    body = renderTable([{key:"lang",label:"Language"},{key:"code",label:"Locale"},{key:"reviewer",label:"Assigned Reviewer"},{key:"coverage",label:"Coverage"},{key:"status",label:"Status",pill:true}], ROWS.languages, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Assign Reviewer','Language|${r.lang},Reviewer Email|${r.reviewer}')">Reviewer</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "environments") {
+    body = renderTable([{key:"env",label:"Environment"},{key:"status",label:"Status",pill:true},{key:"release",label:"Active Release"},{key:"realValues",label:"Data Masking Policy"},{key:"monthlyCost",label:"Est. Cost / Mo"}], ROWS.environments, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Environment Policy','Environment|${r.env},Data Masking|${r.realValues}')">Policy</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Retire Environment','Request retirement of ${r.env}?')">Retire</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else {
+    body = `<div class="card card-pad"><h3>${scr.label} — TenantId: northc</h3><p style="color:var(--muted);font-size:13.5px;">Refactored with pre-filled typed controls, searchable pickers, test actions, and unified Inbox maker-checker approvals.</p>${editable ? `<button class="btn btn-primary" onclick="openForm('Configure ${scr.label}','Setting Value|,Audit Reason|')">Edit Configuration</button>` : ''}</div>`;
+  }
+
+  document.getElementById("main").innerHTML = `
+    <div class="head-row">
+      <div><h1>${scr.label}</h1><p>${scr.desc}</p></div>
+      <div class="actions">
+        <button class="btn btn-ghost" onclick="toast('Reloaded ${scr.label}')">↻ Reload</button>
+        ${editable ? `<button class="btn btn-primary" onclick="openForm('Create New — ${scr.label}','Name|,Assignee / Owner|,Reason|')">+ Create New</button>` : ''}
+      </div>
+    </div>
+    <div class="scope-bar">
+      <span class="chip">TenantId: <strong>northc</strong></span>
+      <span class="chip">Active Role: <strong>${ROLES[currentRole].label}</strong></span>
+      <span class="chip">Privilege: <strong>${scr.perm}</strong></span>
+    </div>
+    ${!editable ? `<div class="readonly-banner">Read-only view: ${ROLES[currentRole].label} lacks <code>${scr.perm}</code>.</div>` : ''}
+    ${scr.tabs.length > 1 ? `<div class="tabs">${scr.tabs.map((t,i)=>`<button class="tab ${i===activeTab?'active':''}" onclick="activeTab=${i};renderMain()">${t}</button>`).join("")}</div>` : ''}
+    <div class="toolbar"><input class="search" placeholder="Search ${scr.label.toLowerCase()}..." value="${searchTerm}" oninput="searchTerm=this.value;renderMain()" /></div>
+    ${body}
+  `;
+}
+
+function openInbox() {
+  document.getElementById("drawer").innerHTML = `
+    <h2>Unified Approval Inbox (3 Open)</h2>
+    <p style="margin:0;color:var(--muted);font-size:13px;">All maker-checker approvals (Privacy, Retention, Options, Environments, Plan Versions, Data Quality, Contracts) route here instead of 8 separate screens.</p>
+    <div class="card card-pad" style="display:grid;gap:8px;">
+      <strong>Column Privacy Change · dp-cash.bank_account_no</strong>
+      <span style="font-size:12.5px;color:var(--muted);">Domain: Privacy · Requested by dev@north.example</span>
+      <div class="actions"><button class="btn btn-primary btn-sm" onclick="closeDrawer();toast('Approved privacy change')">Approve</button><button class="btn btn-danger btn-sm" onclick="closeDrawer();toast('Rejected privacy change')">Reject</button></div>
+    </div>
+    <div class="card card-pad" style="display:grid;gap:8px;">
+      <strong>Environment Promote · stage → prod (v2026.12.3-rc1)</strong>
+      <span style="font-size:12.5px;color:var(--muted);">Domain: Environments · Requested by dev@north.example</span>
+      <div class="actions"><button class="btn btn-primary btn-sm" onclick="closeDrawer();toast('Approved promotion to prod')">Approve</button><button class="btn btn-danger btn-sm" onclick="closeDrawer();toast('Rejected promotion')">Reject</button></div>
+    </div>
+    <button class="btn btn-ghost" onclick="closeDrawer()">Close Inbox</button>
+  `;
+  document.getElementById("backdrop").classList.add("open");
+}
+function openProfile() {
+  document.getElementById("drawer").innerHTML = `
+    <h2>My Profile, Language &amp; Delegations</h2>
+    <p style="margin:0;color:var(--muted);font-size:13px;">Personal preferences and self-service approval delegations moved out of Administer into the shared user header.</p>
+    <div class="field"><label>My Display Language</label><select><option>English (US) — en-US</option><option>Spanish (MX) — es-MX</option></select></div>
+    <div class="field"><label>Delegate My Approvals To</label><select><option>Liam Brooks (dev@north.example)</option><option>Priya Nair (cfo@north.example)</option></select></div>
+    <div class="field"><label>Duration (Days)</label><input value="7" /></div>
+    <div class="actions"><button class="btn btn-primary" onclick="closeDrawer();toast('Saved profile language & delegation')">Save</button><button class="btn btn-ghost" onclick="closeDrawer()">Close</button></div>
+  `;
+  document.getElementById("backdrop").classList.add("open");
+}
+function changeRole(r) { currentRole = r; renderSidebar(); renderMain(); toast("Switched role to " + ROLES[r].label + " (" + visibleScreens().length + " menus visible)"); }
+function toggleTheme() { document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "" : "dark"; }
+function openForm(title, spec) {
+  document.getElementById("drawer").innerHTML = `<h2>${title}</h2>${spec.split(",").map(p=>{const[l,v=""]=p.split("|");return`<div class="field"><label>${l}</label><input value="${v}" /></div>`;}).join("")}<div class="actions"><button class="btn btn-primary" onclick="closeDrawer();toast('Saved: ${title}')">Save</button><button class="btn btn-ghost" onclick="closeDrawer()">Cancel</button></div>`;
+  document.getElementById("backdrop").classList.add("open");
+}
+function confirmAction(title, msg) {
+  document.getElementById("drawer").innerHTML = `<h2>${title}</h2><p style="color:var(--muted);">${msg}</p><div class="actions"><button class="btn btn-danger" onclick="closeDrawer();toast('Confirmed: ${title}')">Confirm</button><button class="btn btn-ghost" onclick="closeDrawer()">Cancel</button></div>`;
+  document.getElementById("backdrop").classList.add("open");
+}
+function closeDrawer() { document.getElementById("backdrop").classList.remove("open"); }
+function toast(m) { const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(window._t); window._t=setTimeout(()=>t.classList.remove("show"),2500); }
+renderSidebar(); renderMain();
+</script>
+</body>
+</html>

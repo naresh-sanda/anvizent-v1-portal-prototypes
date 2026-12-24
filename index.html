@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Anvizent Intelligent Platform V1 — Interactive Portal Prototypes</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Inter, "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #f8fafc;
+    background:
+      radial-gradient(ellipse 60% 50% at 12% 12%, rgba(99, 102, 241, 0.24) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 45% at 88% 85%, rgba(14, 165, 233, 0.16) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 35% at 75% 15%, rgba(168, 85, 247, 0.14) 0%, transparent 55%),
+      #050814;
+  }
+  .grid-bg {
+    position: fixed; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse 85% 85% at 50% 45%, #000 40%, transparent 100%);
+  }
+  .wrap { position: relative; max-width: 1180px; margin: 0 auto; padding: 56px 28px 72px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    border: 1px solid rgba(129, 140, 248, 0.34);
+    background: rgba(99, 102, 241, 0.14);
+    color: #c7d2fe; font-size: 11.5px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  h1 {
+    margin: 18px 0 12px;
+    font-size: clamp(32px, 4vw, 48px);
+    font-weight: 700; letter-spacing: -0.03em; line-height: 1.12;
+  }
+  h1 span {
+    background: linear-gradient(135deg, #c7d2fe 0%, #818cf8 45%, #38bdf8 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { max-width: 760px; margin: 0 0 28px; font-size: 16px; line-height: 1.6; color: #94a3b8; }
+  .standards {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 36px;
+  }
+  .pill {
+    padding: 7px 13px; border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.7);
+    color: #cbd5e1; font-size: 12.5px; font-weight: 500;
+  }
+  .pill strong { color: #a5b4fc; font-weight: 600; }
+  .cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 26px; border-radius: 20px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(9, 13, 28, 0.96) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 44px -16px rgba(0,0,0,0.65);
+    text-decoration: none; color: inherit;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(129, 140, 248, 0.58);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 26px 52px -14px rgba(0,0,0,0.8), 0 0 42px -12px rgba(99,102,241,0.38);
+  }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .scope {
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .scope-platform { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(129,140,248,0.35); }
+  .scope-partner { background: rgba(14,165,233,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+  .scope-tenant { background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.35); }
+  .arrow {
+    width: 32px; height: 32px; border-radius: 999px;
+    display: grid; place-items: center;
+    background: rgba(99,102,241,0.16); color: #c7d2fe; font-size: 16px;
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .card:hover .arrow { transform: translateX(3px); background: rgba(99,102,241,0.34); }
+  .card h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+  .card p { margin: 0; font-size: 13.8px; line-height: 1.55; color: #94a3b8; flex: 1; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(148,163,184,0.16); background: rgba(255,255,255,0.03);
+    font-size: 11.5px; color: #cbd5e1;
+  }
+  .foot {
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(148,163,184,0.14);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    font-size: 12.5px; color: #64748b;
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<main class="wrap">
+  <span class="badge">Anvizent Intelligent Platform V1 · Refactor Prototypes</span>
+  <h1>Interactive Portal Prototypes <span>Ready to Present</span></h1>
+  <p class="lede">
+    Standalone, zero-dependency HTML prototypes generated directly from the consolidated V1 screen refactor specifications.
+    Every portal includes live navigation, tabbed workspaces, full CRUD modals, search/filter toolbars, unified <code>TenantId</code>, and interactive RBAC role-switching.
+  </p>
+  <div class="standards">
+    <span class="pill"><strong>Unified TenantId</strong> · Zero dual ClientId/TenantId</span>
+    <span class="pill"><strong>3-Axis RBAC (AIP-Roles_Initial)</strong> · Sign-in Role · Named Responsibility · Data Grants</span>
+    <span class="pill"><strong>Maker ≠ Checker</strong> · AI Agent Never Approves</span>
+    <span class="pill"><strong>Full CRUD</strong> · Create · Read · Update · Delete/Retire</span>
+    <a class="pill" href="reference/AIP-Roles_Initial/AIP%20Portal%20Screen%20Access%20Matrix.html" style="text-decoration:none;border-color:rgba(129,140,248,0.45);"><strong>↗ View Official Role Matrix</strong></a>
+  </div>
+
+  <section class="cards">
+    <a class="card" href="prototypes/super-admin.html">
+      <div class="card-top">
+        <span class="scope scope-platform">PLATFORM Scope</span>
+        <span class="arrow">→</span>
+      </div>
+      <h2>Super Admin Portal</h2>
+      <p>Consolidated 17 → 12 tabbed workspaces: Partners (Tree, Types, Tenant Links, Policies), Anvizent Staff &amp; Roles, Pricing &amp; Packages, Contracts &amp; Margin, Budgets, Licences, Approvals, Library &amp; Connector Certification, Audit Log, Support, Compute/Packs/Email.</p>
+      <div class="meta">
+        <span class="tag">Super Admin</span>
+        <span class="tag">+ Anvizent Reviewer</span>
+        <span class="tag">4-Eyes Licences</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototypes/partner-admin.html">
+      <div class="card-top">
+        <span class="scope scope-partner">PARTNER Scope</span>
+        <span class="arrow">→</span>
+      </div>
+      <h2>Partner Admin Portal</h2>
+      <p>Consolidated 11 → 9 workspaces: Tenant Directory, Unified Tenant Onboarding &amp; Requests (single TenantId), Licences, Users &amp; Partner Roles, Support Assignments, Pricing &amp; Compute Rates, Client Budgets, Connector &amp; Library Studio, Branding &amp; SAML/OIDC Sign-In.</p>
+      <div class="meta">
+        <span class="tag">Partner Admin</span>
+        <span class="tag">Anvizent Services</span>
+        <span class="tag">Custom / Developer</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototypes/client-admin.html">
+      <div class="card-top">
+        <span class="scope scope-tenant">TENANT Scope</span>
+        <span class="arrow">→</span>
+      </div>
+      <h2>Client Admin Console</h2>
+      <p>Tabbed tenant administration: Users/Roles/Option Owners/Data Grants, Support Access, Platform Budget &amp; Spend, Partner Links, Alert Settings, Options &amp; Packs, Unified Privacy (merged Column Privacy), Retention (6 tabs), Languages (5 tabs), Environments (all 20 routes), Licence, plus Shared Inbox &amp; Delegations.</p>
+      <div class="meta">
+        <span class="tag">6 Tenant Roles</span>
+        <span class="tag">Named Responsibilities</span>
+        <span class="tag">Shared Inbox</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototypes/data-studio.html">
+      <div class="card-top">
+        <span class="scope scope-tenant">TENANT Scope</span>
+        <span class="arrow">→</span>
+      </div>
+      <h2>Data Studio Console</h2>
+      <p>Engineering &amp; operations workbench: Status Board (Run/Retry), Run History Charts, Interactive SVG Dependency Graph, Column Lineage, Alerts, Source Connections (Test before Save), Business Context, Library, Sizing, Plan Versions, Data Quality (4 tabs), Data Contracts, and Aggregates &amp; Mart Studio.</p>
+      <div class="meta">
+        <span class="tag">13 Workspaces</span>
+        <span class="tag">Interactive DAG</span>
+        <span class="tag">Full Ops CRUD</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototypes/insights.html">
+      <div class="card-top">
+        <span class="scope scope-tenant">TENANT Scope</span>
+        <span class="arrow">→</span>
+      </div>
+      <h2>Insights Console</h2>
+      <p>Clean business-first analytics: Certified Metrics Catalog (with interactive query, Power BI/CSV export, role-gated SQL &amp; Metric Authoring), Data Discovery (NL search, formatted Question Runner, Saved Findings, 1-click Flag Answer), and Answer Corrections.</p>
+      <div class="meta">
+        <span class="tag">3 Workspaces</span>
+        <span class="tag">Grant-Filtered</span>
+        <span class="tag">Business-First</span>
+      </div>
+    </a>
+  </section>
+
+  <footer class="foot">
+    <span>Anvizent Intelligent Platform V1 · React 19 + TypeScript + Java 21 / Spring Boot 3.5</span>
+    <span>Source specs: <code>specs/*.md</code> · Implementation To-Dos: <code>todos/*.md</code></span>
+  </footer>
+</main>
+</body>
+</html>
