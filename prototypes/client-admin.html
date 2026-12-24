@@ -132,7 +132,7 @@ const SCREENS = [
   { group: "Platform & Billing", id: "budget", label: "Platform Budget & Spend", desc: "Current period spend progress, pre-filled budget/alert/pause thresholds, and plan ceiling.", perm: "tenant_budget:write", tabs: ["Budget & Spend"] },
   { group: "Platform & Billing", id: "alerts", label: "Alert Settings", desc: "Watch-list checks, channels, searchable timezone & product recipient pickers, plus Send Test Alert.", perm: "tenant_alerts:configure", tabs: ["Rules & Channels", "Recipients"] },
   { group: "Platform & Billing", id: "options", label: "Config Propagations & Options", desc: "Review incoming Platform & Partner propagated config packs, inspect locked vs. overridable rules, and apply permitted tenant overrides (routed via Shared Inbox).", perm: "tenant_options:propose", tabs: ["Incoming Propagations", "Permitted Tenant Overrides", "History"] },
-  { group: "Platform & Billing", id: "infra", label: "Infra Assignments", desc: "Visibility of compute/storage pools allocated to TenantId northc, allocation across environments/products, and network egress allowlist.", perm: "tenant_infra:allocate", tabs: ["Allocated Tenant Infra", "Env & Product Allocations", "Egress Allowlist"] },
+  { group: "Platform & Billing", id: "infra", label: "Infra Assignments", desc: "Use infra propagated from Partner/Platform OR register Tenant's own infra (BYOI), assign resources to environments/products, and manage egress allowlist.", perm: "tenant_infra:allocate", tabs: ["Tenant Infra Sources (Inherited + BYOI)", "Env & Product Allocations", "Egress Allowlist"] },
   { group: "Platform & Billing", id: "environments", label: "Environments & Cost", desc: "Environment inventory, cost tracking, data-masking/export policies, and retired-environment governance (Releases & Promotions live in Data Studio).", perm: "env:admin", tabs: ["Environments & Cost", "Masking & Export Policies", "Retired Env Approvals"] },
   { group: "Platform & Billing", id: "licence", label: "Licence", desc: "Active tenant licence facts, licensed data products, file upload, and monthly usage export (offline only).", perm: "tenant_licence:manage", tabs: ["Licence Overview"] },
 ];
@@ -191,15 +191,15 @@ const ROWS = {
     { key: "retention.min_audit_days", source: "Partner v2.4 (730d)", value: "730 days", rule: "Increase Only", status: "Adopted" },
   ],
   tenantInfra: [
-    { resource: "Spark Compute Pool (us-east-1)", allocated: "32 vCores (Large Tier)", used: "22 vCores (69%)", assignedBy: "North Analytics Partners", status: "Active" },
-    { resource: "Storage Quota (Hot + Cold)", allocated: "2.5 TB", used: "1.4 TB (56%)", assignedBy: "North Analytics Partners", status: "Active" },
-    { resource: "Tenant DB Cluster (PostgreSQL 16)", allocated: "8 vCores / 32 GB RAM", used: "48% CPU", assignedBy: "Anvizent Platform", status: "Active" },
+    { resource: "Spark Compute Pool (us-east-1)", origin: "Inherited from Partner", allocated: "32 vCores (Large Tier)", used: "22 vCores (69%)", status: "Active" },
+    { resource: "North Corp Own Snowflake DW (BYOI)", origin: "Tenant Own Infra (BYOI)", allocated: "XL Warehouse", used: "Tenant Managed", status: "Verified" },
+    { resource: "Storage Quota (Hot + Cold)", origin: "Inherited from Partner", allocated: "2.5 TB", used: "1.4 TB (56%)", status: "Active" },
   ],
 };
 
 function statusPill(v) {
   const s = String(v).toLowerCase();
-  const c = (s.includes("active")||s.includes("enabled")||s.includes("base")||s.includes("100%")||s.includes("enforced")||s.includes("adopted")) ? "s-ok"
+  const c = (s.includes("active")||s.includes("enabled")||s.includes("base")||s.includes("100%")||s.includes("enforced")||s.includes("adopted")||s.includes("verified")) ? "s-ok"
     : (s.includes("pending")||s.includes("masked")) ? "s-warn" : "s-danger";
   return `<span class="status ${c}">${v}</span>`;
 }
@@ -237,7 +237,7 @@ function renderMain() {
   } else if (scr.id === "options") {
     body = renderTable([{key:"key",label:"Config Key"},{key:"source",label:"Inherited From"},{key:"value",label:"Active Tenant Value"},{key:"rule",label:"Override Policy"},{key:"status",label:"State",pill:true}], ROWS.configProp, r => editable && !r.rule.includes("Locked") ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Propose Permitted Override','Config Key|${r.key},New Value|${r.value},Audit Reason|')">Propose Override</button>` : `<span style="color:var(--muted);font-size:12px;">Locked</span>`);
   } else if (scr.id === "infra") {
-    body = renderTable([{key:"resource",label:"Allocated Resource"},{key:"allocated",label:"Tenant Quota"},{key:"used",label:"Utilization"},{key:"assignedBy",label:"Allocated By"},{key:"status",label:"Status",pill:true}], ROWS.tenantInfra, r => editable ? `<button class="btn btn-primary btn-sm" onclick="openForm('Request Infra Increase','Resource|${r.resource},Requested Quota|,Reason|')">Request Increase</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+    body = renderTable([{key:"resource",label:"Infra Resource"},{key:"origin",label:"Infra Source Mode"},{key:"allocated",label:"Quota / Tier"},{key:"used",label:"Utilization"},{key:"status",label:"Status",pill:true}], ROWS.tenantInfra, r => editable ? (r.origin.includes("Own Infra") ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Tenant BYOI Infra','Resource|${r.resource},Tier / Endpoint|${r.allocated}')">Edit BYOI</button><button class="btn btn-ghost btn-sm" onclick="toast('Connectivity verified for ${r.resource}')">Test</button>` : `<button class="btn btn-primary btn-sm" onclick="openForm('Request Quota Increase','Resource|${r.resource},Requested Quota|,Reason|')">Request Increase</button>`) : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   } else if (scr.id === "environments") {
     body = renderTable([{key:"env",label:"Environment"},{key:"status",label:"Status",pill:true},{key:"release",label:"Active Release"},{key:"realValues",label:"Data Masking Policy"},{key:"monthlyCost",label:"Est. Cost / Mo"}], ROWS.environments, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Environment Policy','Environment|${r.env},Data Masking|${r.realValues}')">Policy</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Retire Environment','Request retirement of ${r.env}?')">Retire</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   } else {
@@ -249,7 +249,7 @@ function renderMain() {
       <div><h1>${scr.label}</h1><p>${scr.desc}</p></div>
       <div class="actions">
         <button class="btn btn-ghost" onclick="toast('Reloaded ${scr.label}')">↻ Reload</button>
-        ${editable ? `<button class="btn btn-primary" onclick="openForm('Create New — ${scr.label}','Name|,Assignee / Owner|,Reason|')">+ Create New</button>` : ''}
+        ${editable && scr.id === "infra" && activeTab === 0 ? `<button class="btn btn-primary" onclick="openForm('Register Tenant Own Infra (BYOI)','Infra Name|,Kind (Spark / Postgres / Snowflake / S3 / ADLS)|,Endpoint / Region|,Notes|')">+ Register Own Infra (BYOI)</button>` : editable ? `<button class="btn btn-primary" onclick="openForm('Create New — ${scr.label}','Name|,Assignee / Owner|,Reason|')">+ Create New</button>` : ''}
       </div>
     </div>
     <div class="scope-bar">
