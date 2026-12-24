@@ -86,6 +86,19 @@
     transition: transform 0.18s ease, background 0.18s ease;
   }
   .card:hover .arrow { transform: translateX(3px); background: rgba(99,102,241,0.34); }
+  .card.coming-soon {
+    cursor: default; opacity: 0.62;
+    border-style: dashed; border-color: rgba(148,163,184,0.22);
+  }
+  .card.coming-soon:hover {
+    transform: none; border-color: rgba(148,163,184,0.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 44px -16px rgba(0,0,0,0.65);
+  }
+  .coming-badge {
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    background: rgba(245,158,11,0.14); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3);
+  }
   .card h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
   .card p { margin: 0; font-size: 13.8px; line-height: 1.55; color: #94a3b8; flex: 1; }
   .meta { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -147,47 +160,47 @@
       </div>
     </a>
 
-    <a class="card" href="prototypes/client-admin.html">
+    <div class="card coming-soon" aria-disabled="true">
       <div class="card-top">
         <span class="scope scope-tenant">TENANT Scope</span>
-        <span class="arrow">→</span>
+        <span class="coming-badge">Coming Soon</span>
       </div>
       <h2>Client Admin Console</h2>
-      <p>Tabbed tenant administration: Users/Roles/Option Owners/Data Grants, Support Access, Platform Budget &amp; Spend, Partner Links, Alert Settings, Options &amp; Packs, Unified Privacy (merged Column Privacy), Retention (6 tabs), Languages (5 tabs), Environments (all 20 routes), Licence, plus Shared Inbox &amp; Delegations.</p>
+      <p>Tabbed tenant administration: Users/Roles/Option Owners/Data Grants, Support Access, Platform Budget &amp; Spend, Partner Links, Alert Settings, Options &amp; Packs, Privacy, Retention, Languages, Environments, Licence, plus Shared Inbox &amp; Delegations.</p>
       <div class="meta">
         <span class="tag">6 Tenant Roles</span>
         <span class="tag">Named Responsibilities</span>
-        <span class="tag">Shared Inbox</span>
+        <span class="tag">Coming Soon</span>
       </div>
-    </a>
+    </div>
 
-    <a class="card" href="prototypes/data-studio.html">
+    <div class="card coming-soon" aria-disabled="true">
       <div class="card-top">
         <span class="scope scope-tenant">TENANT Scope</span>
-        <span class="arrow">→</span>
+        <span class="coming-badge">Coming Soon</span>
       </div>
       <h2>Data Studio Console</h2>
-      <p>Engineering &amp; operations workbench: Status Board (Run/Retry), Run History Charts, Interactive SVG Dependency Graph, Column Lineage, Alerts, Source Connections (Test before Save), Business Context, Library, Sizing, Plan Versions, Data Quality (4 tabs), Data Contracts, and Aggregates &amp; Mart Studio.</p>
+      <p>Engineering &amp; operations workbench: Status Board (Run/Retry), Run History Charts, Interactive SVG Dependency Graph, Column Lineage, Alerts, Source Connections (Test before Save), Business Context, Library, Sizing, Plan Versions, Data Quality, Data Contracts, and Aggregates &amp; Mart Studio.</p>
       <div class="meta">
         <span class="tag">13 Workspaces</span>
         <span class="tag">Interactive DAG</span>
-        <span class="tag">Full Ops CRUD</span>
+        <span class="tag">Coming Soon</span>
       </div>
-    </a>
+    </div>
 
-    <a class="card" href="prototypes/insights.html">
+    <div class="card coming-soon" aria-disabled="true">
       <div class="card-top">
         <span class="scope scope-tenant">TENANT Scope</span>
-        <span class="arrow">→</span>
+        <span class="coming-badge">Coming Soon</span>
       </div>
       <h2>Insights Console</h2>
       <p>Clean business-first analytics: Certified Metrics Catalog (with interactive query, Power BI/CSV export, role-gated SQL &amp; Metric Authoring), Data Discovery (NL search, formatted Question Runner, Saved Findings, 1-click Flag Answer), and Answer Corrections.</p>
       <div class="meta">
         <span class="tag">3 Workspaces</span>
         <span class="tag">Grant-Filtered</span>
-        <span class="tag">Business-First</span>
+        <span class="tag">Coming Soon</span>
       </div>
-    </a>
+    </div>
   </section>
 
   <footer class="foot">
