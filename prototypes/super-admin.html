@@ -130,8 +130,8 @@
 
 <script>
 const ROLES = {
-  super_admin: { label: "Super Admin", perms: ["partner:write","staff:manage","pricing:write","contract:write","budget:reduce","licence:manage","approval:decide","audit:export","support:act","compute:manage"], menus: ["partners","staff","pricing","contracts","budgets","licences","approvals","library","audit","support","platformOps"] },
-  super_reviewer: { label: "Super Admin + Anvizent Reviewer", perms: ["*"], menus: ["partners","staff","pricing","contracts","budgets","licences","approvals","library","connectors","audit","support","platformOps"] },
+  super_admin: { label: "Super Admin", perms: ["partner:write","staff:manage","pricing:write","contract:write","budget:reduce","licence:manage","approval:decide","audit:export","support:act","config:propagate","infra:allocate","email:manage"], menus: ["partners","staff","pricing","contracts","budgets","licences","approvals","library","audit","support","configProp","infra","email"] },
+  super_reviewer: { label: "Super Admin + Anvizent Reviewer", perms: ["*"], menus: ["partners","staff","pricing","contracts","budgets","licences","approvals","library","connectors","audit","support","configProp","infra","email"] },
 };
 let currentRole = "super_admin";
 let activeScreen = "partners";
@@ -226,8 +226,34 @@ const DATA = {
     { email: "admin-north@partner.example", tenant: "North Analytics Partners", role: "Partner Admin", signIn: "Password Set", status: "Active" },
   ],
   compute: [
-    { currency: "USD", coreHour: "$0.1400", gbHour: "$0.0180", updatedBy: "ada@anvizent.example", status: "Active" },
-    { currency: "EUR", coreHour: "$0.1300", gbHour: "$0.0170", updatedBy: "ada@anvizent.example", status: "Active" },
+    { pool: "US-East-Primary (Spark + PG)", region: "us-east-1", cores: "256 / 512 vCores", storage: "18 / 40 TB", partners: 6, status: "Healthy" },
+    { pool: "EU-Central-GDPR (Spark + PG)", region: "eu-central-1", cores: "96 / 256 vCores", storage: "9 / 20 TB", partners: 3, status: "Healthy" },
+  ],
+  infraPartnerAllocs: [
+    { partner: "North Analytics Partners", region: "us-east-1", vcoreQuota: "128 vCores", storageQuota: "10 TB", maxTier: "Large", used: "64%", status: "Active" },
+    { partner: "Apex Cloud Resellers", region: "eu-central-1", vcoreQuota: "64 vCores", storageQuota: "5 TB", maxTier: "Medium", used: "42%", status: "Active" },
+    { partner: "Anvizent Direct Services", region: "us-east-1", vcoreQuota: "192 vCores", storageQuota: "15 TB", maxTier: "Large", used: "51%", status: "Active" },
+  ],
+  infraTenantOverrides: [
+    { tenant: "North Corp (northc)", env: "prod", size: "Large (16c / 64GB)", storageCap: "2.5 TB", region: "us-east-1", override: "Custom", status: "Active" },
+    { tenant: "Solaris Energy (solaris)", env: "prod", size: "Medium (8c / 32GB)", storageCap: "1.0 TB", region: "us-east-1", override: "Default", status: "Active" },
+  ],
+  configPacks: [
+    { version: "v4.2 (Platform Baseline)", category: "Security & Privacy", keys: "14 settings (6 Locked, 8 Overridable)", published: "2026-12-20", partnersAdopted: "2 / 3", status: "Active" },
+    { version: "v4.1 (Alert & SLA Defaults)", category: "Observability", keys: "9 settings (2 Locked, 7 Overridable)", published: "2026-12-01", partnersAdopted: "3 / 3", status: "Active" },
+  ],
+  configRollout: [
+    { partner: "North Analytics Partners", pack: "v4.2 (Platform Baseline)", partnerOverrides: "3 permitted overrides", tenantsSynced: "12 / 14 Tenants", status: "Adopted" },
+    { partner: "Apex Cloud Resellers", pack: "v4.2 (Platform Baseline)", partnerOverrides: "0 overrides", tenantsSynced: "2 / 6 Tenants", status: "Pending Review" },
+    { partner: "Anvizent Direct Services", pack: "v4.2 (Platform Baseline)", partnerOverrides: "1 permitted override", tenantsSynced: "9 / 9 Tenants", status: "Adopted" },
+  ],
+  configPolicies: [
+    { key: "privacy.pii_masking_default", defaultVal: "SHA-256 + Mask", partnerOverride: "Locked (Platform)", tenantOverride: "Locked (Platform)", status: "Enforced" },
+    { key: "alerts.freshness_sla_hours", defaultVal: "24 hours", partnerOverride: "Permitted (1–48h)", tenantOverride: "Permitted (within Partner cap)", status: "Active" },
+    { key: "retention.min_audit_days", defaultVal: "365 days", partnerOverride: "Increase Only", tenantOverride: "Increase Only", status: "Enforced" },
+  ],
+  emailCfg: [
+    { provider: "SendGrid Enterprise", sender: "noreply@anvizent.com", region: "US", lastTested: "2026-12-22 09:15", status: "Active" },
   ],
 };
 
@@ -243,7 +269,9 @@ const SCREENS = [
   { group: "Governance", id: "connectors", label: "Connector Certification", badge: 1, desc: "Review 10-check certification specs, certify connectors, and manage certified catalog.", perm: "connector_review:decide", tabs: ["Pending Review", "Certified Connectors"] },
   { group: "Governance", id: "audit", label: "Audit Log", desc: "Immutable platform audit trail with full JSON payload inspector and CSV export.", perm: "audit:export", tabs: ["Audit Events"] },
   { group: "Platform", id: "support", label: "User Support", desc: "Unified Tenant, Partner, and Staff account support (reset link, temp password, email change, unlock).", perm: "support:act", tabs: ["Account Lookup & Actions", "Support History"] },
-  { group: "Platform", id: "platformOps", label: "Compute, Packs & Email", desc: "Spark cluster defaults & rates (moved from Commerce), Defaults Packs with catalog picker, and Email Service.", perm: "compute:manage", tabs: ["Compute Sizes & Rates", "Defaults Packs", "Email Service"] },
+  { group: "Platform", id: "configProp", label: "Config Propagations", desc: "Publish versioned platform default packs, define locked vs. overridable policies, and track controlled propagation down to Partners & Tenants.", perm: "config:propagate", tabs: ["Platform Default Packs", "Partner Rollout Status", "Override Policies"] },
+  { group: "Platform", id: "infra", label: "Infra Assignments", desc: "Visibility and controlled allocation of compute pools, storage quotas, and regions from Platform down to Partners and direct Tenants.", perm: "infra:allocate", tabs: ["Platform Infra Pools", "Partner Allocations", "Tenant Overrides"] },
+  { group: "Platform", id: "email", label: "Email Service", desc: "Configure, test, or disable outgoing platform email service (SMTP / SendGrid) used for activation links and alerts.", perm: "email:manage", tabs: ["Email Configuration"] },
 ];
 
 function visibleScreens() {
@@ -267,7 +295,7 @@ function renderSidebar() {
 
 function statusPill(val) {
   const v = String(val).toLowerCase();
-  const cls = (v.includes("active") || v.includes("healthy") || v.includes("allowed") || v.includes("certified") || v.includes("applied") || v === "yes") ? "s-ok"
+  const cls = (v.includes("active") || v.includes("healthy") || v.includes("allowed") || v.includes("certified") || v.includes("applied") || v.includes("adopted") || v.includes("enforced") || v.includes("activated") || v === "yes") ? "s-ok"
     : (v.includes("pending") || v.includes("waiting") || v.includes("expiring") || v.includes("alert")) ? "s-warn"
     : (v.includes("below") || v.includes("revoked") || v.includes("refused")) ? "s-danger" : "s-info";
   return `<span class="status ${cls}">${val}</span>`;
@@ -346,8 +374,20 @@ function renderMain() {
     content = renderTable([{key:"when",label:"Timestamp"},{key:"who",label:"Actor"},{key:"what",label:"Action"},{key:"decision",label:"Decision",pill:true},{key:"about",label:"Target (TenantId / Entity)"},{key:"details",label:"Summary"}], DATA.audit, r => `<button class="btn btn-ghost btn-sm" onclick="openDetail('Full Audit Payload','${r.what}',${JSON.stringify(r).replace(/"/g,'&quot;')})">Inspect JSON</button>`);
   } else if (scr.id === "support") {
     content = renderTable([{key:"email",label:"User Email"},{key:"tenant",label:"Tenant / Partner"},{key:"role",label:"Role"},{key:"signIn",label:"Sign-In State"},{key:"status",label:"Status",pill:true}], DATA.supportUsers, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Send Password Reset','User|${r.email},Ticket / Reason|')">Reset Link</button><button class="btn btn-ghost btn-sm" onclick="openForm('Change User Email','Current Email|${r.email},New Email|,Ticket / Reason|')">Change Email</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Force Sign-Out','End all active sessions for ${r.email}?')">Force Sign-Out</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "configProp") {
+    content = activeTab === 0
+      ? renderTable([{key:"version",label:"Pack Version"},{key:"category",label:"Category"},{key:"keys",label:"Settings & Lock Policy"},{key:"published",label:"Published"},{key:"partnersAdopted",label:"Partner Adoption"},{key:"status",label:"Status",pill:true}], DATA.configPacks, r => editable ? `<button class="btn btn-primary btn-sm" onclick="confirmAction('Propagate Pack to Partners','Propagate ${r.version} to all eligible partners? Partners will review and cascade to tenants.')">Propagate</button><button class="btn btn-ghost btn-sm" onclick="openForm('Clone & Draft Next Pack','Base Version|${r.version},New Version|,Release Note|')">Clone Draft</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Retire Pack','Retire ${r.version}?')">Retire</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`)
+      : activeTab === 1
+      ? renderTable([{key:"partner",label:"Partner Organization"},{key:"pack",label:"Target Pack"},{key:"partnerOverrides",label:"Partner Overrides"},{key:"tenantsSynced",label:"Tenant Sync"},{key:"status",label:"Status",pill:true}], DATA.configRollout, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="toast('Pushed propagation reminder to ${r.partner}')">Push Update</button><button class="btn btn-ghost btn-sm" onclick="openDetail('Partner Propagation Diff','${r.partner}',${JSON.stringify(r).replace(/"/g,'&quot;')})">View Diff</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`)
+      : renderTable([{key:"key",label:"Configuration Key"},{key:"defaultVal",label:"Platform Default"},{key:"partnerOverride",label:"Partner Override Rule"},{key:"tenantOverride",label:"Tenant Override Rule"},{key:"status",label:"Policy",pill:true}], DATA.configPolicies, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Override Policy','Config Key|${r.key},Default Value|${r.defaultVal},Partner Rule|${r.partnerOverride},Tenant Rule|${r.tenantOverride}')">Edit Policy</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  } else if (scr.id === "infra") {
+    content = activeTab === 0
+      ? renderTable([{key:"pool",label:"Infra Pool"},{key:"region",label:"Region"},{key:"cores",label:"Compute Utilization"},{key:"storage",label:"Storage Used"},{key:"partners",label:"Partners"},{key:"status",label:"Health",pill:true}], DATA.compute, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Scale Infra Pool','Pool|${r.pool},Compute Capacity|${r.cores},Storage Capacity|${r.storage}')">Scale</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`)
+      : activeTab === 1
+      ? renderTable([{key:"partner",label:"Partner Organization"},{key:"region",label:"Assigned Region"},{key:"vcoreQuota",label:"vCore Quota"},{key:"storageQuota",label:"Storage Quota"},{key:"maxTier",label:"Max Cluster Tier"},{key:"used",label:"Allocated"},{key:"status",label:"Status",pill:true}], DATA.infraPartnerAllocs, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Partner Infra Quota','Partner|${r.partner},vCore Quota|${r.vcoreQuota},Storage Quota|${r.storageQuota},Max Tier|${r.maxTier}')">Edit Quota</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Reclaim Unused Quota','Reclaim unused infra quota from ${r.partner}?')">Reclaim</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`)
+      : renderTable([{key:"tenant",label:"Tenant (TenantId)"},{key:"env",label:"Env"},{key:"size",label:"Cluster Size"},{key:"storageCap",label:"Storage Cap"},{key:"region",label:"Region"},{key:"override",label:"Mode"},{key:"status",label:"Status",pill:true}], DATA.infraTenantOverrides, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Tenant Infra Override','Tenant|${r.tenant},Cluster Size|${r.size},Storage Cap|${r.storageCap}')">Edit</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Reset to Default','Reset ${r.tenant} back to partner default sizing?')">Reset Default</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   } else {
-    content = renderTable([{key:"currency",label:"Currency"},{key:"coreHour",label:"Default / Core-Hour"},{key:"gbHour",label:"Default / GB-Hour"},{key:"updatedBy",label:"Updated By"},{key:"status",label:"Status",pill:true}], DATA.compute, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Compute Rate','Currency|${r.currency},Per Core-Hour|${r.coreHour},Per GB-Hour|${r.gbHour}')">Edit</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Delete Rate','Remove ${r.currency} rate?')">Delete</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+    content = renderTable([{key:"provider",label:"Email Provider"},{key:"sender",label:"Sender Address"},{key:"region",label:"Region"},{key:"lastTested",label:"Last Tested"},{key:"status",label:"Status",pill:true}], DATA.emailCfg, r => editable ? `<button class="btn btn-primary btn-sm" onclick="toast('Sent test email via ${r.provider}')">Send Test Email</button><button class="btn btn-ghost btn-sm" onclick="openForm('Edit Email Service','Provider|${r.provider},Sender Address|${r.sender}')">Edit</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Disable Email Service','Disable outgoing email? Activation links will fall back to shown-once temp passwords.')">Disable</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   }
 
   document.getElementById("main").innerHTML = `

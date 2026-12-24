@@ -108,8 +108,8 @@
 
 <script>
 const ROLES = {
-  partner_admin: { label: "Partner Admin (Standard)", perms: ["partner_client:create","partner_user:manage","partner_support:manage","partner_pricing:write","partner_budget:write","partner_studio:write","partner_brand:manage"], menus: ["clients","onboarding","licences","users","support","prices","budgets","studio","settings"] },
-  anvizent_services: { label: "Partner Admin (Anvizent Services)", perms: ["*"], menus: ["clients","onboarding","licences","users","support","prices","budgets","studio","settings"] },
+  partner_admin: { label: "Partner Admin (Standard)", perms: ["partner_client:create","partner_user:manage","partner_support:manage","partner_pricing:write","partner_budget:write","partner_studio:write","partner_config:propagate","partner_infra:allocate","partner_brand:manage"], menus: ["clients","onboarding","licences","users","support","prices","budgets","configProp","infra","studio","settings"] },
+  anvizent_services: { label: "Partner Admin (Anvizent Services)", perms: ["*"], menus: ["clients","onboarding","licences","users","support","prices","budgets","configProp","infra","studio","settings"] },
   custom_role: { label: "Custom Partner Role", perms: ["partner_client:create","partner_support:manage","partner_studio:write"], menus: ["clients","onboarding","support","studio"] },
   partner_dev: { label: "Partner Developer", perms: [], menus: [] },
 };
@@ -161,6 +161,23 @@ const DATA = {
   sso: [
     { provider: "Okta Workforce", protocol: "SAML 2.0", entityId: "https://north.okta.com/exk49a", status: "Configured" },
   ],
+  configInherited: [
+    { key: "privacy.pii_masking_default", platformDefault: "SHA-256 + Mask", rule: "Locked by Platform", partnerVal: "SHA-256 + Mask", tenantRule: "Locked", status: "Enforced" },
+    { key: "alerts.freshness_sla_hours", platformDefault: "24 hours", rule: "Partner Permitted (1–48h)", partnerVal: "12 hours", tenantRule: "Permitted (≤12h)", status: "Overridden" },
+    { key: "retention.min_audit_days", platformDefault: "365 days", rule: "Increase Only", partnerVal: "730 days", tenantRule: "Increase Only", status: "Overridden" },
+  ],
+  configTenantRollout: [
+    { tenant: "North Corp (northc)", bundle: "Partner v2.4 (Platform v4.2)", tenantOverrides: "2 permitted overrides", lastSynced: "2026-12-21", status: "Adopted" },
+    { tenant: "Solaris Energy (solaris)", bundle: "Partner v2.4 (Platform v4.2)", tenantOverrides: "1 override pending", lastSynced: "2026-12-15", status: "Pending Review" },
+  ],
+  infraPool: [
+    { resource: "Compute Pool (us-east-1)", allocated: "128 vCores", used: "82 vCores (64%)", ceiling: "Max Large Tier", status: "Healthy" },
+    { resource: "Storage Quota (us-east-1)", allocated: "10 TB", used: "5.8 TB (58%)", ceiling: "Hot + Cold Tiers", status: "Healthy" },
+  ],
+  infraTenantAllocs: [
+    { tenant: "North Corp (northc)", region: "us-east-1", compute: "32 vCores (Large)", storage: "2.5 TB", envs: "dev, stage, prod", status: "Active" },
+    { tenant: "Solaris Energy (solaris)", region: "us-east-1", compute: "16 vCores (Medium)", storage: "1.0 TB", envs: "dev, prod", status: "Active" },
+  ],
 };
 
 const SCREENS = [
@@ -171,13 +188,15 @@ const SCREENS = [
   { group: "People", id: "support", label: "Support Assignments", desc: "Assign partner staff to Tenant support accounts using dropdown pickers (moved from Settings → People).", perm: "partner_support:manage", tabs: ["Active Support Links"] },
   { group: "Commerce", id: "prices", label: "Pricing & Compute Rates", desc: "Client & sub-partner contracts with percentage discounts, live margin preview, and partner compute rates.", perm: "partner_pricing:write", tabs: ["Contracts & Margin", "Compute Rates"] },
   { group: "Commerce", id: "budgets", label: "Client Budgets", desc: "Budget/alert/pause thresholds with human-readable billing periods and contextual Lift Pause action.", perm: "partner_budget:write", tabs: ["Tenant Budgets"] },
+  { group: "Platform & Infra", id: "configProp", label: "Config Propagations", desc: "Review Platform default packs, configure permitted partner overrides, and propagate partner config bundles down to managed Tenants (TenantId).", perm: "partner_config:propagate", tabs: ["Inherited & Partner Overrides", "Tenant Rollout Status"] },
+  { group: "Platform & Infra", id: "infra", label: "Infra Assignments", desc: "View infrastructure capacity allocated by Platform and distribute compute/storage quotas down to managed Tenants within partner ceiling.", perm: "partner_infra:allocate", tabs: ["Partner Pool Capacity", "Tenant Allocations"] },
   { group: "Studio", id: "studio", label: "Connector & Library Studio", desc: "Tabbed workspace for My Connectors (with structured stream builder), Shared Library, and Library Suggestions.", perm: "partner_studio:write", tabs: ["My Connectors", "Shared Library", "Library Suggestions"] },
   { group: "Settings", id: "settings", label: "Branding & Sign-In", desc: "White-label logo/color preview and multi-provider SAML/OIDC SSO configuration (no raw vault refs or M04 copy).", perm: "partner_brand:manage", tabs: ["White-Label Branding", "SSO & Sign-In Mode"] },
 ];
 
 function statusPill(v) {
   const s = String(v).toLowerCase();
-  const c = (s.includes("active")||s.includes("fresh")||s.includes("healthy")||s.includes("approved")||s.includes("configured")||s.includes("enabled")||s.includes("9 / 9")) ? "s-ok"
+  const c = (s.includes("active")||s.includes("fresh")||s.includes("healthy")||s.includes("approved")||s.includes("configured")||s.includes("enabled")||s.includes("adopted")||s.includes("enforced")||s.includes("activated")||s.includes("9 / 9")) ? "s-ok"
     : (s.includes("pending")||s.includes("attention")||s.includes("alert")||s.includes("review")||s.includes("delayed")||s.includes("draft")) ? "s-warn"
     : (s.includes("paused")||s.includes("disabled")) ? "s-danger" : "s-info";
   return `<span class="status ${c}">${v}</span>`;
@@ -214,6 +233,12 @@ function renderMain() {
   else if (scr.id === "support") body = renderTable([{key:"partnerUser",label:"Partner User"},{key:"tenant",label:"Tenant (TenantId)"},{key:"supportEmail",label:"Support Account"},{key:"consent",label:"Tenant Consent",pill:true}], DATA.support, r => editable ? `<button class="btn btn-danger btn-sm" onclick="confirmAction('Remove Support Link','Unlink ${r.partnerUser} from ${r.tenant}?')">Unlink</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   else if (scr.id === "prices") body = renderTable([{key:"buyer",label:"Tenant / Sub-Partner"},{key:"kind",label:"Type"},{key:"mode",label:"Pricing Mode"},{key:"billing",label:"Billing Period"},{key:"currency",label:"Currency"},{key:"status",label:"Status",pill:true}], DATA.prices, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Contract Price','Buyer|${r.buyer},Discount (%) / Fixed|${r.mode},Billing Period|${r.billing}')">Edit</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   else if (scr.id === "budgets") body = renderTable([{key:"tenant",label:"Tenant (TenantId)"},{key:"billing",label:"Billing Period"},{key:"limit",label:"Plan Limit"},{key:"budget",label:"Budget"},{key:"thresholds",label:"Alert / Pause"},{key:"spend",label:"Spend"},{key:"state",label:"State",pill:true}], DATA.budgets, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Set Tenant Budget','Tenant|${r.tenant},Budget|${r.budget},Alert / Pause|${r.thresholds}')">Edit</button>${r.state==='Paused'?`<button class="btn btn-primary btn-sm" onclick="confirmAction('Lift Pause','Resume runs for ${r.tenant}?')">Lift Pause</button>`:''}` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  else if (scr.id === "configProp") body = activeTab === 0
+    ? renderTable([{key:"key",label:"Config Key"},{key:"platformDefault",label:"Platform Default"},{key:"rule",label:"Platform Rule"},{key:"partnerVal",label:"Partner Value"},{key:"tenantRule",label:"Tenant Override Rule"},{key:"status",label:"State",pill:true}], DATA.configInherited, r => editable && !r.rule.includes("Locked") ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Partner Override','Config Key|${r.key},Partner Value|${r.partnerVal},Tenant Rule|${r.tenantRule}')">Override</button>` : `<span style="color:var(--muted);font-size:12px;">Locked by Platform</span>`)
+    : renderTable([{key:"tenant",label:"Tenant (TenantId)"},{key:"bundle",label:"Propagated Bundle"},{key:"tenantOverrides",label:"Tenant Overrides"},{key:"lastSynced",label:"Last Synced"},{key:"status",label:"Status",pill:true}], DATA.configTenantRollout, r => editable ? `<button class="btn btn-primary btn-sm" onclick="toast('Propagated Partner v2.4 to ${r.tenant} for client review')">Propagate Update</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
+  else if (scr.id === "infra") body = activeTab === 0
+    ? renderTable([{key:"resource",label:"Allocated Platform Pool"},{key:"allocated",label:"Partner Quota"},{key:"used",label:"Allocated to Tenants"},{key:"ceiling",label:"Ceiling / Tiers"},{key:"status",label:"Health",pill:true}], DATA.infraPool, r => editable ? `<button class="btn btn-primary btn-sm" onclick="openForm('Request Capacity Increase','Resource|${r.resource},Requested Additional Quota|,Business Reason|')">Request Increase</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`)
+    : renderTable([{key:"tenant",label:"Tenant (TenantId)"},{key:"region",label:"Region"},{key:"compute",label:"Compute Allocation"},{key:"storage",label:"Storage Cap"},{key:"envs",label:"Environments"},{key:"status",label:"Status",pill:true}], DATA.infraTenantAllocs, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Tenant Infra Allocation','Tenant|${r.tenant},Compute|${r.compute},Storage Cap|${r.storage}')">Edit Allocation</button><button class="btn btn-danger btn-sm" onclick="confirmAction('Reclaim Quota','Reclaim unused infra quota from ${r.tenant}?')">Reclaim</button>` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   else if (scr.id === "studio") body = renderTable([{key:"name",label:"Connector"},{key:"software",label:"Software"},{key:"version",label:"Version"},{key:"checks",label:"Checks",pill:true},{key:"state",label:"State",pill:true}], DATA.connectors, r => editable ? `<button class="btn btn-ghost btn-sm" onclick="openForm('Edit Connector','Name|${r.name},Version|${r.version}')">Edit</button>${r.state==='Draft'?`<button class="btn btn-danger btn-sm" onclick="confirmAction('Delete Draft','Delete draft ${r.name}?')">Delete</button>`:`<button class="btn btn-ghost btn-sm" onclick="toast('Withdrew ${r.name} from review')">Withdraw</button>`}` : `<span style="color:var(--muted);font-size:12px;">Read-only</span>`);
   else body = activeTab === 0
     ? `<div class="card card-pad"><h3>White-Label Brand Preview</h3><p style="color:var(--muted);font-size:13.5px;">Subdomain: <strong>north.anvizent.com</strong> · Primary Color: <strong>#0284C7</strong> · Logo: <strong>Verified HTTPS</strong></p>${editable ? `<div class="actions"><button class="btn btn-primary" onclick="openForm('Edit White-Label Brand','Subdomain|north,Primary Color|#0284C7,Logo HTTPS URL|https://cdn.north.example/logo.svg')">Edit Brand</button><button class="btn btn-ghost" onclick="confirmAction('Reset Brand','Reset white-label to default Anvizent branding?')">Reset to Default</button></div>` : ''}</div>`

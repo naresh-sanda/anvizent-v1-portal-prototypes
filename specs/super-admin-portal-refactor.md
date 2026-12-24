@@ -20,8 +20,10 @@
 | **Governance** | **Library Review** | `library-review` | `Curated Queue` · `Partner Suggestions` · `Rights & Permissions` · `History` |
 | **Governance** | **Connector Certification** | `connector-review` | `Pending Review` · `Certified Connectors` · `History` |
 | **Governance** | **Audit Log** | `audit` | `Audit Events` (with expandable row payload + CSV export) |
-| **Platform** | **User Support** | `support` (minus `AddStaff`) | `Client Users` · `Partner & Staff Accounts` · `Support History` |
-| **Platform** | **Compute & Defaults** | `compute`, `packs`, `email` *(or keep `Compute`, `Defaults Packs`, `Email Service` separate under Platform)* | Move Spark `Compute` from Commerce → Platform; keep `Email Service` & `Defaults Packs` clean |
+| **Platform** | **User Support** | `support` (minus `AddStaff`) | `Account Lookup & Actions` · `Support History` |
+| **Platform** | **Config Propagations** | `packs` upgraded into controlled cascade | `Platform Default Packs` · `Partner Rollout Status` · `Override Policies` |
+| **Platform** | **Infra Assignments** | `compute` upgraded into hierarchical infra allocation | `Platform Infra Pools` · `Partner Allocations` · `Tenant Overrides` |
+| **Platform** | **Email Service** | `email` | `Email Configuration & Test` |
 
 ---
 
@@ -42,7 +44,9 @@ Every action below requires an active `PLATFORM`-scoped privilege enforced serve
 | **Connector Certification** | **R** pending & certified lists, spec/checks/history · **U** certify/reject · **D** revoke certification | `connector_review:read`, `connector_review:decide` | Partner Connectors ↔ Certifier |
 | **Audit Log** | **R** filterable audit log, full payload drawer, CSV export *(read-only, immutable)* | `audit:read`, `audit:export` | Tracks every actor, role, privilege & target |
 | **User Support** | **R** lookup tenant/partner/staff users & history · **U** reset link, temp password, override password, change email, unlock/force sign-out | `support:read`, `support:act` (reason/ticket mandatory; cannot impersonate) | Support Actions ↔ Target User (`TenantId` / Partner) |
-| **Compute, Packs & Email** | **C** default rate, pack draft, email config · **R** read/preview · **U** edit cluster sizes, rates, partner rate permission, publish pack, update/test email · **D** reset client sizes, delete rate, retire pack, disable email | `compute:manage`, `packs:manage`, `email:manage` | Cluster Sizes ↔ Tenant (`TenantId`), Rate Permission ↔ Partner |
+| **Config Propagations** | **C** draft/publish platform default pack · **R** packs, partner rollout status & diff, override policies · **U** propagate to partners, edit locked vs. overridable rules · **D** retire pack | `config:read`, `config:propagate` | Platform Default Packs & Override Policies ↔ Partners → Tenants |
+| **Infra Assignments** | **C** provision/allocate infra pool, assign partner quota · **R** pool utilization, partner quotas, tenant overrides · **U** scale pool, edit partner quota, edit tenant override · **D** reclaim unused quota, reset tenant override to default | `infra:read`, `infra:allocate` | Platform Compute/Storage/Region Pools ↔ Partners ↔ Tenants (`TenantId`) |
+| **Email Service** | **C/U** configure SMTP/SendGrid, send test email · **R** current config & test timestamp · **D** disable email service (with confirm) | `email:manage` | Outgoing Email Provider ↔ Platform Activation & Alerts |
 
 ### Role-to-Menu Visibility (`PLATFORM` Scope — per `AIP-Roles_Initial`)
 
